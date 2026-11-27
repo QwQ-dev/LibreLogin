@@ -6,6 +6,7 @@
 
 package xyz.kyngs.librelogin.common;
 
+import xyz.kyngs.librelogin.common.util.ForbiddenUsernames;
 import xyz.kyngs.librelogin.common.util.RelayAddressList;
 
 import co.aikar.commands.CommandIssuer;
@@ -118,6 +119,7 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
     private AuthenticEMailHandler eMailHandler;
     private LoginTryListener<P, S> loginTryListener;
     private RelayAddressList relayAddresses; // Pillage: the network's global relay list, see RelayAddressList
+    private ForbiddenUsernames forbiddenUsernames; // Pillage: words a new offline name may not contain
 
     protected AuthenticLibreLogin() {
         cryptoProviders = new ConcurrentHashMap<>();
@@ -167,6 +169,13 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
      */
     public boolean relayedAddress(String address) {
         return relayAddresses != null && relayAddresses.contains(address);
+    }
+
+    /**
+     * Pillage: whether a new offline name contains a word from forbidden-usernames.txt.
+     */
+    public boolean forbiddenUsername(String username) {
+        return forbiddenUsernames != null && forbiddenUsernames.forbidden(username);
     }
 
     @Override
@@ -277,6 +286,8 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
         relayAddresses = new RelayAddressList(RelayAddressList.SOURCE, getDataFolder().toPath().resolve("relay-addresses.last-good"),
                 System::currentTimeMillis, Runnable::run, logger::info, logger::warn);
         logger.info("Relay addresses: " + relayAddresses.entries());
+        forbiddenUsernames = new ForbiddenUsernames(getDataFolder().toPath().resolve(ForbiddenUsernames.FILE_NAME),
+                () -> getResourceAsStream(ForbiddenUsernames.TEMPLATE), logger::info, logger::warn);
 
         premiumProvider = new AuthenticPremiumProvider(this);
 

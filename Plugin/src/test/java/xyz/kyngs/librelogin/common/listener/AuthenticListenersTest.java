@@ -316,4 +316,54 @@ class AuthenticListenersTest {
         listeners.onPostLogin(player, user);
         verify(plugin.getAuthorizationProvider()).startTracking(user, player);
     }
+
+    // --- Change 7: forbidden words in a new offline name ---
+
+    @Test
+    void aNewOfflineNameWithAForbiddenWordIsRefused() throws PremiumException {
+        when(premium.getUserForName("nigga_232")).thenReturn(null);
+        when(plugin.forbiddenUsername("nigga_232")).thenReturn(true);
+        var result = listeners.onPreLogin("nigga_232", IP);
+        assertEquals(PreLoginState.DENIED, result.state());
+        assertEquals(message("kick-forbidden-username"), result.message());
+        verify(db, never()).insertUser(any());
+    }
+
+    @Test
+    void anExistingOfflineRowWithAForbiddenWordIsRefusedButKept() throws PremiumException {
+        when(premium.getUserForName("nigga")).thenReturn(null);
+        when(db.getByName("nigga")).thenReturn(row("nigga", null));
+        when(plugin.forbiddenUsername("nigga")).thenReturn(true);
+        var result = listeners.onPreLogin("nigga", IP);
+        assertEquals(PreLoginState.DENIED, result.state());
+        assertEquals(message("kick-forbidden-username"), result.message());
+        verify(db, never()).deleteUser(any());
+    }
+
+    @Test
+    void anExistingOfflineRowWithAForbiddenWordIsRefusedDuringAnOutage() throws PremiumException {
+        mojangDown(PremiumException.Issue.SERVER_EXCEPTION);
+        when(db.getByName("nigga")).thenReturn(row("nigga", null));
+        when(plugin.forbiddenUsername("nigga")).thenReturn(true);
+        var result = listeners.onPreLogin("nigga", IP);
+        assertEquals(PreLoginState.DENIED, result.state());
+        assertEquals(message("kick-forbidden-username"), result.message());
+    }
+
+    @Test
+    void anExistingOfflineRowWithAnOrdinaryNameStillLogsIn() throws PremiumException {
+        when(premium.getUserForName("Steve")).thenReturn(null);
+        when(db.getByName("Steve")).thenReturn(row("Steve", null));
+        var result = listeners.onPreLogin("Steve", IP);
+        assertEquals(PreLoginState.FORCE_OFFLINE, result.state());
+    }
+
+    @Test
+    void aPremiumRegistrationIsNotChecked() throws PremiumException {
+        when(premium.getUserForName("Steve")).thenReturn(new PremiumUser(PREMIUM, "Steve", true));
+        when(plugin.forbiddenUsername(anyString())).thenReturn(true);
+        var result = listeners.onPreLogin("Steve", IP);
+        assertEquals(PreLoginState.FORCE_ONLINE, result.state());
+        verify(plugin, never()).forbiddenUsername(anyString());
+    }
 }

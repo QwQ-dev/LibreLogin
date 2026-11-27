@@ -91,7 +91,7 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
                     return new PreLoginResult(PreLoginState.FORCE_ONLINE, null, known);
                 }
                 plugin.getLogger().warn("Mojang API unavailable (%s), letting %s in as offline from the stored row".formatted(e.getIssue(), username));
-                return new PreLoginResult(PreLoginState.FORCE_OFFLINE, null, null);
+                return offline(username);
             }
 
             var message = switch (e.getIssue()) {
@@ -167,6 +167,19 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
             }
         }
 
+        return offline(username);
+    }
+
+    /**
+     * Pillage: an offline login, unless the name contains a word from forbidden-usernames.txt. This covers offline
+     * rows that already exist; a new one is refused before it is inserted (see checkAndValidateByName). The row is
+     * kept, so taking the word off the list lets the player in again.
+     */
+    private PreLoginResult offline(String username) {
+        if (plugin.forbiddenUsername(username)) {
+            plugin.getLogger().info("Refused the offline name %s, it contains a forbidden word".formatted(username));
+            return new PreLoginResult(PreLoginState.DENIED, plugin.getMessages().getMessage("kick-forbidden-username"), null);
+        }
         return new PreLoginResult(PreLoginState.FORCE_OFFLINE, null, null);
     }
 
@@ -237,6 +250,13 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
             // Pillage: only a row that is really registered as premium may take the premium UUID; every other
             // row (auto-register off included) gets the offline UUID, and the conflict check below uses that UUID.
             var registerPremium = premiumUser != null && premiumUser.reliable() && plugin.getConfiguration().get(ConfigurationKeys.AUTO_REGISTER);
+
+            // Pillage: a new offline name may not contain a word from forbidden-usernames.txt; refuse it before the
+            // row is inserted. Existing offline rows are refused in offline(); premium names are not checked.
+            if (!registerPremium && plugin.forbiddenUsername(username)) {
+                plugin.getLogger().info("Refused to register the offline name %s, it contains a forbidden word".formatted(username));
+                throw new InvalidCommandArgument(plugin.getMessages().getMessage("kick-forbidden-username"));
+            }
             var newID = plugin.generateNewUUID(
                     username,
                     registerPremium ? premiumUser.uuid() : null

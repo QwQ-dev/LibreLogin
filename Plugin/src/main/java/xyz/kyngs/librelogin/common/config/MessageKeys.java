@@ -79,6 +79,15 @@ public class MessageKeys {
             ConfigurateHelper::getString
     );
 
+    // Pillage: a new offline name with a word from forbidden-usernames.txt
+    public static final ConfigurationKey<String> KICK_FORBIDDEN_USERNAME = new ConfigurationKey<>(
+            "kick-forbidden-username",
+            "&cThis name cannot be used\n&7Please join with a different name",
+            """
+                    This message is displayed when a new offline player's name contains a word from forbidden-usernames.txt.""",
+            ConfigurateHelper::getString
+    );
+
     public static final ConfigurationKey<String> KICK_NAME_MISMATCH = new ConfigurationKey<>(
             "kick-name-mismatch",
             "Oh no! It looks like an premium user with activated auto login changed their nickname to %nickname%, therefore there are 2 colliding accounts. Please contact support immediately.",

@@ -1,4 +1,4 @@
-# LibreLogin 0.24.0-pillage.2
+# LibreLogin 0.24.0-pillage.3
 
 A minimal security patch of LibreLogin 0.24.0 (upstream tag `0.24.0`, commit `5cae5bd`) for the Pillage
 network's Velocity proxy (new-uuid-creator=MOJANG, auto-register=true, profile-conflict-resolution BLOCK).
@@ -44,13 +44,23 @@ Every source change is marked with `// Pillage:`. LibreLogin is MPL-2.0; the lic
    `/librelogin user alts` lists nobody. Nothing changes for any other address. The class is a copy of PillageCore's
    `integration/relay/RelayAddressList`, differing only in its package.
 
-6. **Version** `0.24.0-pillage.2` (root `build.gradle`). `SemanticVersion.parse` cannot read the suffix, so
+7. **Forbidden words in new offline names** (new `common/util/ForbiddenUsernames`,
+   `AuthenticLibreLogin.forbiddenUsername`, `AuthenticListeners.checkAndValidateByName`, message
+   `kick-forbidden-username`). `plugins/librelogin/forbidden-usernames.txt` (written from
+   `forbidden-usernames-template.txt` when missing) lists words a NEW offline row may not contain; the login is denied
+   before anything is inserted. Matching folds case, reads digits as letters or drops them, drops `_` and squeezes
+   repeated letters, so `nigga` also blocks `1232nigga`, `nigga_232`, `n1gga`. `regex:` lines are Java regexes. The
+   file is re-read when its mtime changes (no restart). Existing offline rows with such a name are refused at every
+   login too (`AuthenticListeners.offline`, also on the Mojang-outage path); the row is kept, so removing the word
+   lets the player back in. Premium names are not checked. *Why:* the owner asked that cracked players cannot register slur names.
+
+6. **Version** `0.24.0-pillage.3` (root `build.gradle`). `SemanticVersion.parse` cannot read the suffix, so
    `AuthenticLibreLogin.enable()` parses the version with `-pillage.N` stripped (0.24.0, not dev: the update check,
    metrics and the dev-build warning behave as in 0.24.0). The raw string keeps the suffix.
 
    Detecting the patch from another plugin:
    - `LibreLoginProvider#getLibreLogin().getVersion()` (API `LibreLoginPlugin.getVersion()`) returns
-     `"0.24.0-pillage.2"`; check `contains("-pillage")`. `getParsedVersion()` returns 0.24.0.
+     `"0.24.0-pillage.3"`; check `contains("-pillage")`. `getParsedVersion()` returns 0.24.0.
    - Velocity: `proxy.getPluginManager().getPlugin("librelogin").flatMap(c -> c.getDescription().getVersion())`.
    - Class marker: `xyz.kyngs.librelogin.velocity.PremiumProfileGuard` exists only in patched builds.
 

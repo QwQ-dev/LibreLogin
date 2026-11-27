@@ -1,0 +1,20 @@
+# Pillage: words an offline (cracked) name may not contain. New names cannot register; existing offline accounts with
+# such a name are refused at login (their data is kept). Premium names are not checked.
+# One entry a line. Case, underscores and digits do not matter: "nigga" also blocks 1232nigga, Nigga_232, n1gga and
+# niiigaa (digits are read as letters, 1=i 0=o 3=e 4=a 5=s 7=t 8=b 9=g, or dropped; repeated letters count once).
+# Keep entries long enough that ordinary names do not contain them by accident.
+# A line starting with regex: is a Java regex, case-insensitive, tried against the raw name too.
+# Edits apply to the next registration, no restart needed.
+nigga
+nigger
+nibba
+niglet
+faggot
+tranny
+chink
+kike
+retard
+hitler
+nmsl
+caonima
+cnmb
